@@ -1,0 +1,15 @@
+.git
+.gitignore
+.github
+Dockerfile.local
+*.log
+*.tmp
+.env
+.env.*
+workspace/**
+loot/**
+cases/**
+node_modules
+__pycache__
+.pytest_cache
+.DS_Store

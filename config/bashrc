@@ -1,0 +1,41 @@
+# OSINT Arsenal Docker interactive Bash profile.
+
+export OSINT_HOME="${OSINT_HOME:-/opt/osint-arsenal}"
+export GOPATH="${GOPATH:-/opt/go}"
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${GOPATH}/bin:${OSINT_HOME}/bin:${PATH:-}"
+export HISTCONTROL=ignoredups:erasedups
+export HISTSIZE=50000
+export HISTFILESIZE=100000
+export EDITOR=vim
+
+if [[ $- == *i* ]]; then
+  force_color_prompt=yes
+  alias ll='ls -alF --color=auto'
+  alias la='ls -A --color=auto'
+  alias l='ls -CF --color=auto'
+  alias grep='grep --color=auto'
+  alias c='clear'
+  alias home='cd /workspace'
+  alias cases='cd /cases'
+  alias loot='cd /loot'
+  alias tools='cd ${OSINT_HOME}'
+  alias ports='ss -tulpn'
+  alias myip='curl -s https://ifconfig.me; echo'
+  alias tor-start='arsenal tor'
+  alias arsenal-tools='arsenal tools'
+  alias arsenal-paths='arsenal paths'
+
+  cyan='\[\033[38;5;51m\]'
+  green='\[\033[38;5;46m\]'
+  magenta='\[\033[38;5;201m\]'
+  yellow='\[\033[38;5;226m\]'
+  red='\[\033[38;5;196m\]'
+  dim='\[\033[2m\]'
+  reset='\[\033[0m\]'
+
+  parse_git_branch() {
+    git branch --show-current 2>/dev/null | sed 's/^/ git:/;s/$//'
+  }
+
+  PS1="${dim}┌─[${reset}${green}osint${reset}${dim}@${reset}${cyan}kali-docker${reset}${dim}]─[${reset}${yellow}\w${reset}${magenta}\$(parse_git_branch)${reset}${dim}]\n└─${reset}${red}λ${reset} "
+fi

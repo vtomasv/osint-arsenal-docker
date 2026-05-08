@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+OSINT_HOME="${OSINT_HOME:-/opt/osint-arsenal}"
+OSINT_PROFILE="${OSINT_PROFILE:-core}"
+GOPATH="${GOPATH:-/opt/go}"
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${GOPATH}/bin:${OSINT_HOME}/bin:${PATH:-}"
+
+if [[ -t 1 ]]; then
+  RED='\033[38;5;196m'; GREEN='\033[38;5;46m'; CYAN='\033[38;5;51m'; BLUE='\033[38;5;39m'; MAGENTA='\033[38;5;201m'; YELLOW='\033[38;5;226m'; DIM='\033[2m'; BOLD='\033[1m'; NC='\033[0m'
+else
+  RED=''; GREEN=''; CYAN=''; BLUE=''; MAGENTA=''; YELLOW=''; DIM=''; BOLD=''; NC=''
+fi
+
+line() { printf '%b\n' "${CYAN}────────────────────────────────────────────────────────────────────────────${NC}"; }
+exists() { command -v "$1" >/dev/null 2>&1; }
+status() { if exists "$1"; then printf '%b%-18s%b %s\n' "${GREEN}" "$1" "${NC}" "$(command -v "$1")"; else printf '%b%-18s%b %s\n' "${RED}" "$1" "${NC}" "no instalado en este perfil o falló durante build"; fi; }
+
+banner() {
+  cat <<EOF
+${GREEN}${BOLD}
+        ██████╗ ███████╗██╗███╗   ██╗████████╗
+       ██╔═══██╗██╔════╝██║████╗  ██║╚══██╔══╝
+       ██║   ██║███████╗██║██╔██╗ ██║   ██║
+       ██║   ██║╚════██║██║██║╚██╗██║   ██║
+       ╚██████╔╝███████║██║██║ ╚████║   ██║
+        ╚═════╝ ╚══════╝╚═╝╚═╝  ╚═══╝   ╚═╝
+${CYAN}         A R S E N A L   D O C K E R   //   K A L I   R O L L I N G${NC}
+${DIM}         Authorized intelligence, reconnaissance and forensic workspace${NC}
+EOF
+}
+
+disclaimer() {
+  line
+  cat <<EOF
+${YELLOW}${BOLD}DISCLAIMER LEGAL GENERAL PARA CHILE${NC}
+Este entorno es exclusivamente para investigación OSINT, análisis defensivo,
+auditorías autorizadas, educación y seguridad legítima. En Chile, el acceso no
+autorizado, la interceptación, el daño informático, el abuso de credenciales,
+la suplantación, la obtención ilícita de datos y otras conductas similares
+pueden tener consecuencias legales conforme a normas como la Ley 21.459 sobre
+delitos informáticos, la Ley 19.223, la Ley 19.628 sobre protección de la vida
+privada y otras disposiciones aplicables. Esto no constituye asesoría legal.
+
+Usa estas herramientas solo con autorización expresa, alcance definido y
+registro de evidencias. Si no tienes permiso, no ejecutes pruebas activas.
+EOF
+  line
+}
+
+quickstart() {
+  cat <<EOF
+${BOLD}Comandos rápidos${NC}
+  arsenal                 Abre esta consola de ayuda.
+  arsenal tools           Muestra disponibilidad de herramientas clave.
+  arsenal paths           Muestra rutas útiles del contenedor.
+  arsenal tor             Intenta iniciar Tor sin systemd.
+  arsenal cases           Crea estructura de caso en /cases.
+
+${BOLD}Ejemplos defensivos y OSINT autorizados${NC}
+  sherlock USERNAME
+  maigret USERNAME
+  holehe correo@example.com
+  theHarvester -d example.com -b all
+  subfinder -d example.com | tee subdomains.txt
+  nuclei -u https://example.com
+  exiftool archivo.jpg
+
+${BOLD}Rutas principales${NC}
+  /workspace              Directorio de trabajo montable.
+  /cases                  Casos persistentes si montas volumen.
+  /loot                   Salidas, evidencias y reportes.
+  ${OSINT_HOME}           Repositorios clonados del arsenal.
+EOF
+}
+
+tools() {
+  line
+  printf '%b\n' "${BOLD}Perfil activo:${NC} ${OSINT_PROFILE}"
+  printf '%b\n' "${BOLD}Herramientas clave:${NC}"
+  for tool in sherlock maigret holehe h8mail theHarvester recon-ng spiderfoot subfinder httpx nuclei katana amass nmap masscan whatweb nikto sqlmap exiftool binwalk tor proxychains4 wpscan; do
+    status "$tool"
+  done
+  line
+}
+
+paths() {
+  line
+  printf '%b\n' "${BOLD}OSINT_HOME:${NC} ${OSINT_HOME}"
+  printf '%b\n' "${BOLD}GOPATH:${NC} ${GOPATH}"
+  printf '%b\n' "${BOLD}Workspace:${NC} /workspace"
+  printf '%b\n' "${BOLD}Cases:${NC} /cases"
+  printf '%b\n' "${BOLD}Loot:${NC} /loot"
+  printf '%b\n' "${BOLD}Build log:${NC} /var/log/osint-arsenal-docker-build.log"
+  find "${OSINT_HOME}" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | sed 's#^#  repo: #' | sort | head -80 || true
+  line
+}
+
+start_tor() {
+  line
+  if ! exists tor; then
+    printf '%b\n' "${RED}Tor no está instalado en este perfil.${NC}"
+    exit 1
+  fi
+  if pgrep -x tor >/dev/null 2>&1; then
+    printf '%b\n' "${GREEN}Tor ya está en ejecución. SOCKS: 127.0.0.1:9050${NC}"
+  else
+    tor >/var/log/tor-osint.log 2>&1 &
+    sleep 2
+    if pgrep -x tor >/dev/null 2>&1; then
+      printf '%b\n' "${GREEN}Tor iniciado. SOCKS: 127.0.0.1:9050${NC}"
+    else
+      printf '%b\n' "${RED}No se pudo iniciar Tor. Revisa /var/log/tor-osint.log${NC}"
+      exit 1
+    fi
+  fi
+  line
+}
+
+create_case() {
+  local name="${1:-case-$(date +%Y%m%d-%H%M%S)}"
+  local dir="/cases/${name}"
+  mkdir -p "${dir}"/{raw,processed,reports,notes,evidence}
+  cat >"${dir}/notes/README.md" <<EOF
+# ${name}
+
+Este caso fue creado dentro de OSINT Arsenal Docker. Documenta alcance,
+autorización, fuentes consultadas, fechas, hallazgos y cadena de custodia si
+corresponde.
+EOF
+  printf '%b\n' "${GREEN}Caso creado:${NC} ${dir}"
+}
+
+intro() {
+  banner
+  disclaimer
+  quickstart
+}
+
+case "${1:-intro}" in
+  intro|help|-h|--help) intro ;;
+  tools) tools ;;
+  paths) paths ;;
+  tor|start-tor) start_tor ;;
+  cases) create_case "${2:-}" ;;
+  *)
+    printf '%b\n' "${RED}Comando desconocido:${NC} $1"
+    printf 'Uso: arsenal [intro|tools|paths|tor|cases]\n'
+    exit 2
+    ;;
+esac

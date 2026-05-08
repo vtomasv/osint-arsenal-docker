@@ -1,0 +1,13 @@
+*.log
+*.tmp
+.env
+.env.*
+.DS_Store
+__pycache__/
+.pytest_cache/
+workspace/*
+!workspace/.gitkeep
+loot/*
+!loot/.gitkeep
+cases/*
+!cases/.gitkeep

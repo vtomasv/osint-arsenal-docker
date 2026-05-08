@@ -1,0 +1,17 @@
+services:
+  osint-arsenal:
+    build:
+      context: .
+      args:
+        INSTALL_PROFILE: ${INSTALL_PROFILE:-core}
+    image: osint-arsenal-docker:${INSTALL_PROFILE:-core}
+    container_name: osint-arsenal
+    stdin_open: true
+    tty: true
+    environment:
+      OSINT_AUTO_TOR: ${OSINT_AUTO_TOR:-0}
+    volumes:
+      - ./workspace:/workspace
+      - ./cases:/cases
+      - ./loot:/loot
+    command: ["bash", "-l"]
