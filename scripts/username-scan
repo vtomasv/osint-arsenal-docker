@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""
+username-scan: enumeración OSINT simple de usernames usando el dataset de WhatsMyName.
+
+Esta herramienta evita depender de Maigret y de conflictos pip/Kali. Usa solo librerías
+estándar de Python, lee /opt/osint-arsenal/WhatsMyName/wmn-data.json y realiza
+consultas HTTP GET de baja complejidad contra sitios públicos definidos por el dataset.
+"""
+
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import json
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from typing import Any, Dict, Iterable, List, Tuple
+
+DEFAULT_DATASET = Path("/opt/osint-arsenal/WhatsMyName/wmn-data.json")
+DEFAULT_UA = "Mozilla/5.0 (compatible; OSINT-Arsenal-Docker/1.0; +https://github.com/vtomasv/osint-arsenal-docker)"
+
+
+def load_sites(dataset: Path) -> List[Dict[str, Any]]:
+    if not dataset.exists():
+        raise FileNotFoundError(
+            f"No se encontró el dataset {dataset}. Verifica que el repositorio WhatsMyName esté instalado."
+        )
+    with dataset.open("r", encoding="utf-8") as f:
+        data = json.load(f)
+    return data.get("sites", [])
+
+
+def build_url(template: str, username: str) -> str:
+    encoded = urllib.parse.quote(username, safe="")
+    return template.replace("{account}", encoded).replace("{username}", encoded)
+
+
+def classify_response(site: Dict[str, Any], code: int, body: str) -> Tuple[str, str]:
+    e_code = site.get("e_code")
+    m_code = site.get("m_code")
+    e_string = site.get("e_string")
+    m_string = site.get("m_string")
+
+    if e_code is not None and code == int(e_code):
+        if not e_string or str(e_string) in body:
+            return "FOUND", "Coincide con código/string de existencia"
+    if m_code is not None and code == int(m_code):
+        if not m_string or str(m_string) in body:
+            return "MISSING", "Coincide con código/string de ausencia"
+    if e_string and str(e_string) in body:
+        return "FOUND", "Coincide con string de existencia"
+    if m_string and str(m_string) in body:
+        return "MISSING", "Coincide con string de ausencia"
+    if 200 <= code < 300:
+        return "POSSIBLE", "Respuesta HTTP exitosa; requiere verificación manual"
+    return "UNKNOWN", f"HTTP {code}; requiere revisión manual"
+
+
+def check_site(site: Dict[str, Any], username: str, timeout: int) -> Dict[str, str]:
+    name = str(site.get("name", "unknown"))
+    cat = str(site.get("cat", "misc"))
+    uri_check = site.get("uri_check")
+    uri_pretty = site.get("uri_pretty") or uri_check
+
+    if not uri_check or "{account}" not in uri_check:
+        return {"status": "SKIP", "site": name, "category": cat, "url": "", "note": "Sin uri_check compatible"}
+    if site.get("post_body"):
+        return {"status": "SKIP", "site": name, "category": cat, "url": "", "note": "Entrada POST omitida por diseño"}
+
+    url = build_url(str(uri_check), username)
+    pretty = build_url(str(uri_pretty), username) if uri_pretty else url
+    headers = {"User-Agent": DEFAULT_UA, "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8"}
+    for key, value in (site.get("headers") or {}).items():
+        headers[str(key)] = str(value)
+
+    try:
+        req = urllib.request.Request(url, headers=headers, method="GET")
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            code = int(resp.getcode() or 0)
+            raw = resp.read(512_000)
+            body = raw.decode("utf-8", errors="ignore")
+        status, note = classify_response(site, code, body)
+        return {"status": status, "site": name, "category": cat, "url": pretty, "note": note}
+    except urllib.error.HTTPError as exc:
+        try:
+            body = exc.read(128_000).decode("utf-8", errors="ignore")
+        except Exception:
+            body = ""
+        status, note = classify_response(site, int(exc.code), body)
+        return {"status": status, "site": name, "category": cat, "url": pretty, "note": note}
+    except Exception as exc:
+        return {"status": "ERROR", "site": name, "category": cat, "url": pretty, "note": type(exc).__name__}
+
+
+def filter_sites(sites: Iterable[Dict[str, Any]], category: str | None, include_errors: bool) -> List[Dict[str, Any]]:
+    filtered: List[Dict[str, Any]] = []
+    for site in sites:
+        if category and str(site.get("cat", "")).lower() != category.lower():
+            continue
+        if not include_errors and site.get("disabled"):
+            continue
+        filtered.append(site)
+    return filtered
+
+
+def print_table(rows: List[Dict[str, str]], show_all: bool) -> None:
+    visible = rows if show_all else [r for r in rows if r["status"] in {"FOUND", "POSSIBLE"}]
+    print("| Estado | Sitio | Categoría | URL | Nota |")
+    print("|---|---|---|---|---|")
+    for r in visible:
+        url = r["url"] or "-"
+        print(f"| {r['status']} | {r['site']} | {r['category']} | {url} | {r['note']} |")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Escanea un username usando el dataset público de WhatsMyName.")
+    parser.add_argument("username", help="Nombre de usuario a buscar, por ejemplo vtomasv")
+    parser.add_argument("--dataset", default=str(DEFAULT_DATASET), help="Ruta a wmn-data.json")
+    parser.add_argument("--category", help="Filtrar por categoría del dataset, por ejemplo social, coding o gaming")
+    parser.add_argument("--workers", type=int, default=16, help="Número de consultas paralelas; default: 16")
+    parser.add_argument("--timeout", type=int, default=8, help="Timeout HTTP por sitio en segundos; default: 8")
+    parser.add_argument("--limit", type=int, default=0, help="Limitar cantidad de sitios revisados; 0 significa sin límite")
+    parser.add_argument("--all", action="store_true", help="Mostrar también MISSING, ERROR y SKIP")
+    parser.add_argument("--include-disabled", action="store_true", help="Incluir sitios marcados como deshabilitados")
+    args = parser.parse_args()
+
+    started = time.time()
+    try:
+        sites = filter_sites(load_sites(Path(args.dataset)), args.category, args.include_disabled)
+    except Exception as exc:
+        print(f"[username-scan] Error: {exc}", file=sys.stderr)
+        return 2
+
+    if args.limit and args.limit > 0:
+        sites = sites[: args.limit]
+
+    print(f"# username-scan: {args.username}")
+    print(f"Dataset: {args.dataset}")
+    print(f"Sitios a revisar: {len(sites)}")
+    print()
+
+    rows: List[Dict[str, str]] = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as executor:
+        futures = [executor.submit(check_site, site, args.username, args.timeout) for site in sites]
+        for future in concurrent.futures.as_completed(futures):
+            rows.append(future.result())
+
+    order = {"FOUND": 0, "POSSIBLE": 1, "UNKNOWN": 2, "MISSING": 3, "ERROR": 4, "SKIP": 5}
+    rows.sort(key=lambda r: (order.get(r["status"], 99), r["site"].lower()))
+    print_table(rows, args.all)
+    print()
+    print(f"Resumen: FOUND={sum(r['status']=='FOUND' for r in rows)} POSSIBLE={sum(r['status']=='POSSIBLE' for r in rows)} TOTAL={len(rows)} DURACION={time.time()-started:.1f}s")
+    print("Nota: valida manualmente cada resultado FOUND/POSSIBLE antes de reportarlo.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -94,12 +94,12 @@ El instalador es tolerante a fallos parciales. Esto es intencional porque muchos
 
 ## Herramientas incluidas en el perfil `core`
 
-El perfil `core` combina paquetes APT de Kali, utilidades Python, herramientas Go modernas y repositorios clonados bajo `/opt/osint-arsenal`. La selección busca equilibrar utilidad, mantenibilidad y menor riesgo operativo.
+El perfil `core` combina paquetes APT de Kali, utilidades Python, herramientas Go modernas y repositorios clonados bajo `/opt/osint-arsenal`. La selección busca equilibrar utilidad, mantenibilidad y menor riesgo operativo. Para búsqueda de usernames se evita instalar `maigret` por conflictos frecuentes entre `pip` y paquetes Python administrados por Debian/Kali; en su lugar se incluye `username-scan`, una utilidad local basada en el dataset público de WhatsMyName.
 
 | Categoría | Herramientas representativas |
 |---|---|
 | Reconocimiento de red y web | `nmap`, `masscan`, `whatweb`, `nikto`, `gobuster`, `ffuf`, `feroxbuster`, `wfuzz`, `sqlmap` |
-| OSINT de dominios e identidades | `theHarvester`, `recon-ng`, `spiderfoot`, `sherlock`, `maigret`, `holehe`, `h8mail`, `socialscan` |
+| OSINT de dominios e identidades | `theHarvester`, `recon-ng`, `spiderfoot`, `sherlock`, `username-scan`, `holehe`, `h8mail`, `socialscan` |
 | ProjectDiscovery y Go tooling | `subfinder`, `httpx`, `nuclei`, `katana`, `dnsx`, `naabu`, `waybackurls`, `unfurl`, `anew` |
 | Forense y metadatos | `exiftool`, `exiv2`, `binwalk`, `foremost`, `bulk-extractor`, `scalpel`, `steghide`, `stegseek` |
 | Privacidad y enroutamiento | `tor`, `proxychains4`, `torsocks` |
@@ -138,7 +138,7 @@ Los siguientes ejemplos son genéricos y deben ejecutarse únicamente sobre obje
 ```bash
 # Buscar usuarios en fuentes públicas
 sherlock username
-maigret username
+username-scan username --limit 150 | tee username-scan.md
 
 # Analizar exposición de correos
 holehe persona@example.com

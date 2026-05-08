@@ -151,7 +151,7 @@ APT_CORE=(
 )
 
 PIP_CORE=(
-  sherlock-project maigret holehe h8mail socialscan osrframework shodan censys waybackpy
+  sherlock-project holehe h8mail socialscan osrframework shodan censys waybackpy
   dnstwist git-dumper trufflehog instaloader metagoofil mailto-analyzer
 )
 
@@ -179,6 +179,7 @@ GIT_CORE=(
   "spiderfoot-src|https://github.com/smicallef/spiderfoot.git"
   "EmailAnalyzer|https://github.com/keraattin/EmailAnalyzer.git"
   "WhatMail|https://github.com/z0m31en7/WhatMail.git"
+  "WhatsMyName|https://github.com/WebBreacher/WhatsMyName.git"
 )
 
 APT_FULL=(

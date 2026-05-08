@@ -38,7 +38,7 @@ El perfil `full` intentará instalar el conjunto más amplio del instalador orig
 
 ## Consola
 
-El contenedor abrirá en `/workspace` con una consola Bash configurada. El comando `arsenal` mostrará un banner cinematográfico, disclaimer legal chileno general, estado de herramientas, rutas importantes y comandos rápidos como `sherlock`, `maigret`, `theHarvester`, `subfinder`, `nuclei`, `amass`, `recon-ng` y `spiderfoot` cuando estén disponibles.
+El contenedor abrirá en `/workspace` con una consola Bash configurada. El comando `arsenal` mostrará un banner cinematográfico, disclaimer legal chileno general, estado de herramientas, rutas importantes y comandos rápidos como `sherlock`, `username-scan`, `theHarvester`, `subfinder`, `nuclei`, `amass`, `recon-ng` y `spiderfoot` cuando estén disponibles. `username-scan` usa el dataset local de WhatsMyName para evitar conflictos de instalación de Maigret en entornos Kali/Debian.
 
 ## Consideraciones Docker
 

@@ -29,11 +29,12 @@ RUN chmod 0755 /usr/local/sbin/install-tools.sh \
     && /usr/local/sbin/install-tools.sh "${INSTALL_PROFILE}"
 
 COPY scripts/arsenal /usr/local/bin/arsenal
+COPY scripts/username-scan /usr/local/bin/username-scan
 COPY scripts/entrypoint.sh /usr/local/bin/osint-entrypoint
 COPY scripts/healthcheck.sh /usr/local/bin/osint-healthcheck
 COPY config/bashrc /etc/osint-bashrc
 
-RUN chmod 0755 /usr/local/bin/arsenal /usr/local/bin/osint-entrypoint /usr/local/bin/osint-healthcheck \
+RUN chmod 0755 /usr/local/bin/arsenal /usr/local/bin/username-scan /usr/local/bin/osint-entrypoint /usr/local/bin/osint-healthcheck \
     && mkdir -p /workspace /loot /cases /root/.config /root/.cache \
     && chmod 0777 /workspace /loot /cases \
     && printf '\n# OSINT Arsenal Docker shell\nif [ -f /etc/osint-bashrc ]; then source /etc/osint-bashrc; fi\n' >> /root/.bashrc \

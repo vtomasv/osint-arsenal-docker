@@ -41,3 +41,22 @@ Para el perfil amplio y experimental:
 ```bash
 docker build --build-arg INSTALL_PROFILE=full -t osint-arsenal-docker:full .
 ```
+
+## Actualización: sustitución de Maigret por `username-scan`
+
+Se retiró `maigret` del perfil `core` porque su instalación mediante `pip` puede fallar en Kali/Debian al intentar modificar paquetes Python administrados por el sistema, como `networkx`, que no siempre incluyen metadatos `RECORD` compatibles con desinstalación desde `pip`.
+
+La alternativa incorporada es `username-scan`, una herramienta local incluida en `scripts/username-scan` que usa únicamente librerías estándar de Python y el dataset clonado de `WebBreacher/WhatsMyName` en `/opt/osint-arsenal/WhatsMyName/wmn-data.json`. Esta sustitución evita el conflicto de dependencias observado y mantiene una segunda fuente de enumeración de usernames complementaria a `sherlock`.
+
+Validaciones ejecutadas localmente después del cambio:
+
+```bash
+bash -n scripts/install-tools.sh
+bash -n scripts/arsenal
+bash -n scripts/entrypoint.sh
+bash -n scripts/healthcheck.sh
+python3 -m py_compile scripts/username-scan
+python3 scripts/username-scan --help
+```
+
+También se verificó que no queden comandos recomendados de `maigret` en `README.md`, `docs/` ni `scripts/arsenal`.

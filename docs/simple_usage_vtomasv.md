@@ -69,19 +69,19 @@ EOF
 
 ## 3. Rastrear el nombre de usuario `vtomasv`
 
-Empieza con herramientas pasivas que buscan coincidencias públicas del username en plataformas abiertas. Guarda siempre la salida en `raw/` para poder revisar después.
+Empieza con herramientas pasivas que buscan coincidencias públicas del username en plataformas abiertas. Guarda siempre la salida en `raw/` para poder revisar después. Se recomienda usar `sherlock` como primera pasada y `username-scan` como segunda fuente basada en el dataset de WhatsMyName; esta alternativa reemplaza a `maigret`, que puede fallar en Kali por conflictos de `pip` con paquetes Python administrados por Debian.
 
 | Objetivo | Comando | Salida sugerida |
 |---|---|---|
 | Buscar perfiles por username | `sherlock vtomasv` | `raw/sherlock-vtomasv.txt` |
-| Buscar perfiles ampliados | `maigret vtomasv` | `raw/maigret-vtomasv/` |
+| Buscar perfiles ampliados con dataset WhatsMyName | `username-scan vtomasv --limit 250` | `raw/username-scan-vtomasv.md` |
 | Revisar herramientas disponibles | `arsenal tools` | `raw/arsenal-tools.txt` |
 
 Ejecuta:
 
 ```bash
 sherlock vtomasv | tee raw/sherlock-vtomasv.txt
-maigret vtomasv --folderoutput raw/maigret-vtomasv | tee raw/maigret-vtomasv.txt
+username-scan vtomasv --limit 250 | tee raw/username-scan-vtomasv.md
 arsenal tools | tee raw/arsenal-tools.txt
 ```
 
@@ -234,7 +234,7 @@ arsenal cases vtomasv-self-osint || mkdir -p /cases/vtomasv-self-osint/{raw,proc
 cd /cases/vtomasv-self-osint
 
 sherlock vtomasv | tee raw/sherlock-vtomasv.txt
-maigret vtomasv --folderoutput raw/maigret-vtomasv | tee raw/maigret-vtomasv.txt
+username-scan vtomasv --limit 250 | tee raw/username-scan-vtomasv.md
 
 {
   echo "## A"; dig vtomasv.net A +short;
@@ -257,3 +257,4 @@ curl -I https://vtomasv.net | tee raw/headers-vtomasv.net.txt
 [^1]: [Repositorio OSINT Arsenal Docker](https://github.com/vtomasv/osint-arsenal-docker).
 [^2]: [Repositorio fuente rawfilejson/awesome-osint-arsenal](https://github.com/rawfilejson/awesome-osint-arsenal).
 [^3]: [Kali Linux — Official Kali Linux Docker Images](https://www.kali.org/docs/containers/official-kalilinux-docker-images/).
+[^4]: [WhatsMyName — WebBreacher/WhatsMyName](https://github.com/WebBreacher/WhatsMyName).

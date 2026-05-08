@@ -59,7 +59,7 @@ ${BOLD}Comandos rápidos${NC}
 
 ${BOLD}Ejemplos defensivos y OSINT autorizados${NC}
   sherlock USERNAME
-  maigret USERNAME
+  username-scan USERNAME --limit 150 | tee username-scan.md
   holehe correo@example.com
   theHarvester -d example.com -b all
   subfinder -d example.com | tee subdomains.txt
@@ -78,7 +78,7 @@ tools() {
   line
   printf '%b\n' "${BOLD}Perfil activo:${NC} ${OSINT_PROFILE}"
   printf '%b\n' "${BOLD}Herramientas clave:${NC}"
-  for tool in sherlock maigret holehe h8mail theHarvester recon-ng spiderfoot subfinder httpx nuclei katana amass nmap masscan whatweb nikto sqlmap exiftool binwalk tor proxychains4 wpscan; do
+  for tool in sherlock username-scan holehe h8mail theHarvester recon-ng spiderfoot subfinder httpx nuclei katana amass nmap masscan whatweb nikto sqlmap exiftool binwalk tor proxychains4 wpscan; do
     status "$tool"
   done
   line
